@@ -1,0 +1,377 @@
+Project title
+
+From Jira to Runtime Evidence: Learning Diagnostic Rules and Agent Skills from Historical Issue Reports
+
+Goal
+
+Build a system that uses historical Jira tickets to learn reusable diagnostic knowledge for future incidents. The system should:
+
+Align a Jira ticket to the most relevant runtime evidence,
+extract recurring issue patterns from aligned ticket-runtime pairs,
+turn those patterns into rules, checklists, or agent skills,
+test whether these learned artifacts help diagnose new incidents better than simpler baselines.
+Why this project matters
+
+Companies already have a large history of Jira tickets, but that knowledge is rarely turned into reusable runtime diagnosis logic. If this works, it can shorten triage time, improve consistency, and help junior engineers investigate incidents in a more structured way.
+
+Main risk
+
+The main risk is that the project may collapse into one of two weaker directions:
+
+simple ticket clustering with little diagnostic value, or
+standard log anomaly detection with Jira used only as extra metadata.
+
+To avoid that, the project must keep the bridge as the core contribution:
+
+ticket-to-runtime alignment
+rule or skill induction
+evidence-grounded evaluation on new incidents
+Main research questions
+
+RQ1. How accurately can historical Jira tickets be aligned with the runtime evidence of the incidents they describe?
+
+RQ2. Can aligned ticket-runtime pairs be transformed into reusable diagnostic knowledge, such as issue-specific rules, patterns, or agent skills?
+
+RQ3. Do ticket-derived rules or agent skills improve diagnosis of new incidents compared with log-only or ticket-only baselines?
+
+RQ4. Under what conditions do ticket-derived rules or skills generalize, drift, or fail?
+
+
+
+
+
+Detailed research plan
+Phase 1. Background study and dataset preparation
+Objective
+
+Understand the data structure and prepare a clean experimental setup.
+
+Tasks
+Review a focused set of papers on:
+issue mining from Jira
+incident and ticket-based RCA
+log-based RCA
+agentic troubleshooting systems
+Study the available public datasets and decide which ones can support:
+issue mining
+log pattern extraction
+evaluation on new incidents
+Prepare a unified schema for all artifacts:
+ticket ID
+title
+description
+comments
+labels
+components
+timestamps
+issue links
+resolution notes
+service/component name
+runtime evidence window
+inferred issue family
+extracted rules or skills
+Deliverables
+short literature summary
+dataset inventory
+unified data schema
+initial project repository with preprocessing scripts
+Expected student output
+
+A document that explains:
+
+which datasets will be used,
+what fields are available,
+what is missing,
+how each dataset supports each RQ.
+
+
+
+
+
+Phase 2. Ticket normalization and issue-family discovery
+Objective
+
+Turn messy Jira tickets into structured and comparable issue representations.
+
+Tasks
+Clean and normalize ticket text:
+remove boilerplate
+normalize stack traces and IDs
+extract component names, versions, service names, error types
+Represent each ticket using:
+text embeddings
+structured metadata
+temporal information
+linked issue information
+Discover recurring issue families using:
+clustering
+topic modeling
+LLM-assisted grouping
+or a hybrid method
+Validate issue families manually on a sample:
+are tickets in the same cluster about the same operational problem?
+are clusters too broad or too fragmented?
+Deliverables
+normalized ticket corpus
+issue-family discovery module
+manual validation report
+Notes
+
+This phase is useful, but it is not the main contribution by itself. It supports later phases.
+
+Phase 3. Ticket-to-runtime alignment
+Objective
+
+Link each ticket to the runtime evidence that likely corresponds to the incident.
+
+What “alignment” means
+
+Given a ticket, identify:
+
+likely service/component
+likely incident time window
+likely log subset
+possibly traces, alerts, or metrics if available
+Possible alignment signals
+timestamp proximity
+service/component names in ticket text
+error keywords
+deployment or version references
+stack traces or exception names
+linked alerts or incident IDs
+linked commits or PRs
+repeated mention of host/container/process names
+Tasks
+Build a candidate retrieval module:
+retrieve log windows near ticket timestamps
+retrieve component-scoped logs
+rank candidates by textual and structural similarity
+Define alignment outputs:
+top-1 log window
+top-k candidate windows
+component match
+confidence score
+Build a small gold benchmark:
+manually label a subset of ticket-runtime pairs
+mark correct time window, component, and evidence source
+Evaluate alignment quality
+Metrics
+Precision@k
+Recall@k
+MRR or Hit@k
+time-window overlap accuracy
+component/service match accuracy
+Deliverables
+alignment pipeline
+manually validated benchmark subset
+evaluation results for RQ1
+Important note
+
+This phase is one of the most important parts of the project. If alignment is weak, downstream rule learning will be weak.
+
+Phase 4. Rule induction and skill induction
+Objective
+
+Learn reusable diagnostic knowledge from aligned ticket-runtime pairs.
+
+4A. Rule induction
+
+Rules can take forms such as:
+
+log keywords or templates
+temporal event patterns
+service-specific symptom combinations
+event co-occurrence patterns
+exception plus context conditions
+ranked evidence checklists
+Example rule format
+If component = AuthService
+and logs contain repeated “token expired” plus retry storm
+within 5 minutes of elevated 401 errors
+then likely issue family = auth-token-misconfiguration
+Tasks
+Extract salient log patterns for each issue family
+Compare incidents within the same family to find stable patterns
+Remove noisy or one-off patterns
+Represent rules in executable or semi-executable form:
+regex or template matching
+event-sequence rules
+structured YAML or JSON diagnostic rule format
+4B. Skill induction
+
+Skills are more procedural than rules.
+
+Example skill format
+
+For issue family X:
+
+Check logs from component A in window T
+Search for patterns P1, P2, P3
+Compare against previous similar tickets
+If evidence confidence is high, suggest likely root cause class Y
+Recommend next evidence sources to inspect
+Tasks
+Convert ticket families and aligned evidence into diagnostic playbooks
+Encode skills as reusable agent prompts, workflows, or tools
+Allow skill outputs to include:
+issue-family guess
+ranked evidence
+suggested next checks
+confidence
+Deliverables
+diagnostic rule set
+agent-skill library
+examples of induced artifacts for several issue families
+Phase 5. Evaluation on new incidents
+Objective
+
+Test whether learned rules or skills help on unseen incidents.
+
+Experimental setup
+
+Train on historical incidents and test on later incidents.
+
+Use time-based splits, not random splits, because the real use case is future diagnosis.
+
+Baselines
+
+At minimum compare against:
+
+Ticket-only retrieval
+retrieve similar past tickets by text similarity
+Log-only diagnosis
+use log patterns or anomaly signals without ticket knowledge
+Simple keyword matching
+basic matching between ticket text and logs
+LLM-only baseline
+feed logs and ticket text to an LLM without induced rules or skills
+Rule/skill-based system
+your proposed method
+Evaluation tasks
+
+Possible downstream tasks:
+
+issue-family prediction
+root-cause class ranking
+evidence retrieval
+triage recommendation
+component ranking
+Metrics
+Top-1 and Top-k accuracy
+MRR / nDCG for ranking
+precision/recall/F1
+evidence precision
+analyst effort reduction, if you can estimate it
+human evaluation of usefulness and interpretability
+Deliverables
+full experimental results
+comparison with baselines
+error analysis for RQ3
+Phase 6. Generalization, drift, and failure analysis
+Objective
+
+Understand where the method works and where it breaks.
+
+Tasks
+Test across:
+services/components
+issue families
+time periods
+versions or releases
+high-quality versus low-quality tickets
+Perform ablations:
+title only
+title + description
+add comments
+add labels/components
+with and without resolution notes
+with and without explicit runtime alignment
+Inspect failure cases:
+poor ticket quality
+ambiguous incidents
+changed logging patterns
+weak component naming
+incomplete runtime evidence
+Deliverables
+RQ4 analysis
+limitations section
+recommendations for where the method is reliable
+Suggested system architecture
+Input layer
+Jira tickets
+runtime logs
+optional metrics/traces/alerts
+optional commit and deployment metadata
+Processing layer
+ticket normalization
+issue-family discovery
+ticket-to-runtime alignment
+log pattern extraction
+rule induction
+skill induction
+Inference layer
+
+For a new incident:
+
+retrieve likely issue families,
+apply rules and skills,
+rank candidate causes/components,
+show supporting evidence,
+suggest next steps.
+Datasets the student can start with
+Jira / issue datasets
+The Public Jira Dataset
+Large public dataset covering 16 public Jira repositories, 1,822 projects, and about 2.7 million issues, with comments, changes, and issue links. Good for issue mining and ticket-family discovery.
+TAWOS
+A dataset of agile open-source software project issues mined from Jira repositories, with many raw and derived features. Good for structured issue analysis and exploratory studies.
+Log / RCA datasets
+Loghub
+A public collection of system log datasets for AI-driven log analytics. Good for log parsing, pattern extraction, and log-side prototyping.
+RCAEval
+A benchmark for root cause analysis with 735 failure cases across datasets and multi-source telemetry including logs, metrics, and traces. Good for evaluation on new incidents and comparison with RCA baselines.
+Practical note on datasets
+
+There is still no widely used public benchmark that directly pairs large Jira histories with the exact production logs behind each issue. That is part of the research gap. A practical student plan is:
+
+use public Jira datasets for issue-family discovery and ticket knowledge extraction,
+use Loghub and RCAEval for log and RCA-side modeling,
+then create a small custom ticket-to-runtime benchmark either from public projects or partner data.
+Recommended project strategy
+Option A. Public-data first, industry-data later
+
+This is the safest path.
+
+Stage A1
+
+Use Public Jira Dataset or TAWOS to:
+
+learn issue families,
+develop ticket representations,
+prototype rule, and skill induction.
+Stage A2
+
+Use Loghub and RCAEval to:
+
+prototype runtime pattern extraction,
+test log-side evidence ranking,
+evaluate diagnosis support.
+Stage A3
+
+Move to a smaller internal dataset from Ciena or Ericsson for:
+
+real alignment,
+real rule induction,
+realistic validation.
+
+This is the best path if partner data access is uncertain.
+
+Option B. Partner-driven path
+
+If the student can access partner data early:
+
+begin directly from a few products or services,
+sample several hundred tickets with corresponding logs,
+build a gold benchmark,
+focus on alignment and downstream value.
+
+This is stronger if feasible, but riskier because data access and cleaning may slow the project.
