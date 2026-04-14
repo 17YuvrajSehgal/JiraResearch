@@ -1,0 +1,42 @@
+[project]
+name = "tawos-mvp"
+ticket_source = "tawos"
+
+[paths]
+artifacts_dir = "artifacts/tawos_run"
+public_jira_sources = "datasets/2025-06-23 ThePublicJiraDataset/ThePublicJiraDataset/0. DataDefinition/jira_data_sources.json"
+public_jira_fields = "datasets/2025-06-23 ThePublicJiraDataset/ThePublicJiraDataset/0. DataDefinition/jira_field_information.json"
+tawos_sql = "datasets/TAWOS-main/TAWOS-main/TAWOS_Database_Schema_Creation_Script.sql"
+
+[normalization]
+boilerplate_markers = ["steps to reproduce", "expected result", "actual result"]
+
+[alignment]
+baseline_k = 3
+
+[alignment.weights]
+temporal = 0.30
+service = 0.25
+lexical = 0.20
+structural = 0.10
+embedding = 0.15
+
+[split]
+train_before = "2021-01-01T00:00:00Z"
+
+[induction]
+min_family_size = 2
+top_terms = 8
+
+[tawos]
+mysql_client = "C:/Program Files/MySQL/MySQL Server 8.0/bin/mysql.exe"
+host = "127.0.0.1"
+port = 3306
+user = "root"
+password_env = "TAWOS_DB_PASSWORD"
+database = "TAWOS"
+project_keys = ["MESOS", "SERVER", "FAB"]
+issue_types = ["Bug"]
+only_resolved = true
+limit = 500
+export_cache = "artifacts/tawos_run/tawos_tickets.json"

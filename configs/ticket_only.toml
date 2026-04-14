@@ -1,0 +1,30 @@
+[project]
+name = "jira-ticket-only"
+
+[paths]
+tickets = "examples/synthetic_partner/tickets.json"
+artifacts_dir = "artifacts/ticket_only_run"
+public_jira_sources = "datasets/2025-06-23 ThePublicJiraDataset/ThePublicJiraDataset/0. DataDefinition/jira_data_sources.json"
+public_jira_fields = "datasets/2025-06-23 ThePublicJiraDataset/ThePublicJiraDataset/0. DataDefinition/jira_field_information.json"
+
+[normalization]
+window_minutes = 30
+boilerplate_markers = ["steps to reproduce", "expected result", "actual result"]
+component_aliases = { "authsvc" = "authservice", "payments-api" = "paymentservice" }
+
+[alignment]
+baseline_k = 3
+
+[alignment.weights]
+temporal = 0.30
+service = 0.25
+lexical = 0.20
+structural = 0.10
+embedding = 0.15
+
+[split]
+train_before = "2025-02-01T00:00:00Z"
+
+[induction]
+min_family_size = 1
+top_terms = 5
